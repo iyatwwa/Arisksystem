@@ -1,0 +1,33 @@
+server:
+  port: 8081 # 指定服务运行端口
+
+spring:
+  application:
+    name: risk-project # 服务名称，非常重要！Feign 跨服务调用就是靠这个名字
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848 # Nacos 注册中心地址
+        username: nacos # Nacos 登录用户名
+        password: nacos # Nacos 登录密码
+
+  # 数据库连接配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 请确保你已经在本地 MySQL 创建了名为 risk_system 的数据库
+    url: jdbc:mysql://127.0.0.1:3307/risk_system?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: root # 替换成你真实的 MySQL 密码
+
+# MyBatis-Plus 基础配置
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml # 如果有手写 SQL 的 XML 文件放这里
+  configuration:
+    map-underscore-to-camel-case: true # 开启驼峰命名自动映射 (如 exp_type -> expType)
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl # 在控制台打印 SQL，方便本地联调找 Bug
+
+  # 解决 Jackson 序列化时间格式问题
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+

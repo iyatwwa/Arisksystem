@@ -1,0 +1,7 @@
+
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.4.0
+
+# 最新版科学计算库
+numpy>=1.26.0

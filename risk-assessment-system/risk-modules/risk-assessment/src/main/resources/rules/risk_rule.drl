@@ -1,0 +1,22 @@
+package rules;
+
+import com.lab.assessment.domain.RiskFact;
+
+// 规则1：涉及危化品，且人员未通过安全认证 -> 一票否决，极高风险
+rule "Rule_DangerChemical_NoQualification"
+    when
+        $fact : RiskFact(hasDangerChemical == true, qualificationStatus == 0)
+    then
+        $fact.setResultRiskLevel("HIGH");
+        $fact.setAdvice("一票否决拦截：涉及危化品操作，但申报人未取得实验室安全考试资质！");
+        System.out.println("触发Drools规则：" + $fact.getAdvice());
+end
+
+// 规则2：不涉及危化品 -> 基础评定为低风险 (后续可交由 Python 算法进一步计算)
+rule "Rule_Normal_Experiment"
+    when
+        $fact : RiskFact(hasDangerChemical == false)
+    then
+        $fact.setResultRiskLevel("LOW");
+        $fact.setAdvice("常规实验，初步评估为低风险。");
+end

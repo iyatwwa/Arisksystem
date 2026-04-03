@@ -1,0 +1,22 @@
+server:
+  port: 8082 # 与 project 服务错开端口
+
+spring:
+  application:
+    name: risk-assessment # 服务名称
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848 # Nacos 注册中心地址
+        username: nacos # Nacos 登录用户名
+        password: nacos # Nacos 登录密码
+
+
+  # 如果你后续要在该模块中实现将 Python 返回的结果保存到 exp_risk_assessment 表，
+  # 请将上面的 spring.datasource 和 mybatis-plus 配置也复制到这里。
+
+  # 统一时间格式
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+

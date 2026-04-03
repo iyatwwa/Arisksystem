@@ -1,0 +1,35 @@
+
+server:
+  port: 8084
+
+spring:
+
+  application:
+    name: risk-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        username: nacos
+        password: nacos
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+      routes:
+        # 注意这里 - id 前面必须有缩进对齐！
+        - id: risk-project-route
+          uri: lb://risk-project
+          predicates:
+            - Path=/project/**
+
+        - id: risk-auth-route
+          uri: lb://risk-auth
+          predicates:
+            - Path=/auth/**
+  # 数据库连接 (和 project 服务连同一个库即可)
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3307/risk_system?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: root # 你的密码

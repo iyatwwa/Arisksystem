@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lab.visual.mapper.VisualMapper">
+    <!-- 统计各风险等级的项目数量 (用于 ECharts 饼图) -->
+    <select id="countByRiskLevel" resultType="java.util.Map">
+        SELECT risk_level AS name, COUNT(*) AS value FROM exp_project GROUP BY risk_level
+    </select>
+
+    <!-- 统计最近7天的项目申报趋势 (用于 ECharts 折线图) -->
+    <select id="countRecent7DaysTrend" resultType="java.util.Map">
+        SELECT DATE(create_time) AS date, COUNT(*) AS count
+        FROM exp_project
+        WHERE create_time &gt;= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+        GROUP BY DATE(create_time) ORDER BY date ASC
+    </select>
+
+    <!-- 统计涉及危化品与不涉及的数量对比 (用于 ECharts 柱状图) -->
+    <select id="countDangerChemical" resultType="java.util.Map">
+        SELECT IF(has_danger_chemical=1, '涉及危化品', '常规项目') AS category, COUNT(*) AS num
+        FROM exp_project GROUP BY has_danger_chemical
+    </select>
+</mapper>
+
