@@ -3,6 +3,7 @@ package com.lab.project.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lab.api.dto.AssessmentResultDTO;
 import com.lab.api.dto.AuditSubmitDTO;
+import com.lab.api.dto.ExpProjectQueryDTO;
 import com.lab.api.dto.ProjectQueryDTO;
 import com.lab.common.response.Result;
 import com.lab.project.client.PythonAssessmentClient;
@@ -34,15 +35,18 @@ public class ExpProjectController {
     }
 
     /**
-     * 🌟 新增：多条件分页查询项目列表
+     * 🌟 分页查询实验项目列表 (支持安全员数据隔离)
      */
     @PostMapping("/page")
-    public Result<Page<ExpProject>> getProjectPage(@RequestBody ProjectQueryDTO queryDTO) {
-        // 在实际企业开发中，这里通常会从 Header 的 Token 中解析出当前登录人的 ID 赋给 queryDTO
-        // 为了演示顺畅，如果你前端直接把 userId 放在 DTO 里传过来也是可以的
+    public Result<Page<ExpProject>> getProjectPage(@RequestBody ExpProjectQueryDTO queryDTO, HttpServletRequest request) {
 
-        Page<ExpProject> pageResult = expProjectService.getProjectPageList(queryDTO);
-        return Result.success(pageResult, "查询列表成功");
+        // 构建 MyBatis-Plus 的分页对象
+        Page<ExpProject> page = new Page<>(queryDTO.getCurrent(), queryDTO.getSize());
+
+        // 将分页对象、前端查询条件、以及请求头(包含网关注入的角色和负责类型)一起交给 Service
+        Page<ExpProject> result = expProjectService.getPendingList(page, queryDTO, request);
+
+        return Result.success(result, "查询列表成功");
     }
     /**
      * 🌟 新增：管理员提交审批结果

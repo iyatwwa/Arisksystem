@@ -135,7 +135,7 @@
     >
       <div v-if="currentProject" class="drawer-content">
         <div class="ai-report-section">
-          <h3 class="section-title">AI 智能评估报告</h3>
+          <h3 class="section-title">智能评估报告</h3>
           <el-alert
             :type="getRiskTagType(currentProject.riskLevel)"
             :closable="false"
@@ -289,7 +289,16 @@ const getRiskTagType = (level) => {
   };
   return typeMap[level] || "info";
 };
-
+// 👇 🌟 补上这个缺失的函数：将英文枚举翻译为中文文案
+const getRiskLevelText = (level) => {
+  const textMap = {
+    LOW: "低风险",
+    MID: "中风险",
+    HIGH: "高风险",
+    EXTREME: "极大风险",
+  };
+  return textMap[level] || "未知风险";
+};
 // ================= 3. 审批抽屉与提交逻辑 =================
 const drawerVisible = ref(false);
 const submitLoading = ref(false);
@@ -304,7 +313,7 @@ const auditForm = reactive({
 const currentProject = ref({}); // 保存当前正在审批的项目详情，供抽屉内展示用
 
 // 点击列表里的“去审核”按钮，打开抽屉
-const handleAudit = (row) => {
+const openAuditDrawer = (row) => {
   currentProject.value = row;
   auditForm.projectId = row.id; // 绑定当前操作的项目ID
   auditForm.auditStatus = "PASSED";

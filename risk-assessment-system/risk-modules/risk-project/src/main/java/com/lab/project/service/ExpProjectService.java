@@ -4,8 +4,10 @@ package com.lab.project.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.lab.api.dto.AuditSubmitDTO;
+import com.lab.api.dto.ExpProjectQueryDTO;
 import com.lab.api.dto.ProjectQueryDTO;
 import com.lab.project.entity.ExpProject;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * 实验项目管理服务接口
@@ -27,4 +29,6 @@ public interface ExpProjectService extends IService<ExpProject> {
     Page<ExpProject> getProjectPageList(ProjectQueryDTO queryDTO);
     // 🌟 新增审批接口
     void auditProject(AuditSubmitDTO auditSubmitDTO);
+
+    Page<ExpProject> getPendingList(Page<ExpProject> page, ExpProjectQueryDTO queryDTO, HttpServletRequest request);
 }

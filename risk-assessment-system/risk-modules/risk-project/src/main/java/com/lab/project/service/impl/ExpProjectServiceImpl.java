@@ -5,15 +5,18 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.lab.api.client.AssessmentFeignClient;
 import com.lab.api.dto.AuditSubmitDTO;
+import com.lab.api.dto.ExpProjectQueryDTO;
 import com.lab.api.dto.ProjectQueryDTO;
 import com.lab.common.response.Result;
 import com.lab.common.exception.BusinessException;
 import com.lab.project.entity.ExpProject;
 import com.lab.project.mapper.ExpProjectMapper;
 import com.lab.project.service.ExpProjectService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 
 @Slf4j
@@ -101,5 +104,30 @@ public class ExpProjectServiceImpl extends ServiceImpl<ExpProjectMapper, ExpProj
         this.updateById(project);
 
         log.info("项目 {} 审批完成，最终状态: {}", project.getId(), project.getAuditStatus());
+    }
+    @Override
+    public Page<ExpProject> getPendingList(Page<ExpProject> page, ExpProjectQueryDTO queryDTO, HttpServletRequest request) {
+        // 1. 获取网关传来的用户信息
+        String userRole = request.getHeader("X-User-Role"); // 假设网关也传了角色
+        String managedType = request.getHeader("X-Managed-Type");
+
+        LambdaQueryWrapper<ExpProject> wrapper = new LambdaQueryWrapper<>();
+
+        // 2. 基础条件：查待审批的项目
+        wrapper.eq(ExpProject::getAuditStatus, "PENDING");
+
+        // 3. 🌟 核心：实现数据隔离逻辑
+        // 如果是安全员，且不是“全领域(ALL)”负责，则强制增加过滤条件
+        if ("ADMIN".equals(userRole) && StringUtils.hasText(managedType) && !"ALL".equals(managedType)) {
+            log.info("触发安全员数据隔离，当前安全员仅负责: {}", managedType);
+            wrapper.eq(ExpProject::getExpType, managedType);
+        }
+
+        // 4. 其他前端传来的搜索条件（如项目名模糊搜索）
+        if (StringUtils.hasText(queryDTO.getProjectName())) {
+            wrapper.like(ExpProject::getProjectName, queryDTO.getProjectName());
+        }
+
+        return this.page(page, wrapper);
     }
 }

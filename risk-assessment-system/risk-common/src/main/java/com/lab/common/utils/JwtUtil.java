@@ -41,4 +41,20 @@ public class JwtUtil {
                 .parseClaimsJws(token)
                 .getBody();
     }
+
+    /**
+     * 🌟 补齐缺失的方法：直接从 Token 中提取 userId
+     */
+    public static Long getUserIdFromToken(String token) {
+        // 安全校验：剔除前端可能自带的 "Bearer " 前缀
+        if (token != null && token.startsWith("Bearer ")) {
+            token = token.substring(7);
+        }
+
+        // 调用我们之前写的解析方法
+        Claims claims = parseToken(token);
+
+        // 提取并返回 userId
+        return Long.parseLong(claims.get("userId").toString());
+    }
 }

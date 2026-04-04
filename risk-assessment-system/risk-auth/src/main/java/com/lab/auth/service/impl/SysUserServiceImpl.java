@@ -69,6 +69,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
         // 🌟 核心业务规则：新注册的用户，默认未取得实验室安全准入资格 (0)
         user.setQualificationStatus(0);
+        // 🌟 核心新增：如果注册的是安全员，把负责的类型存进去
+        if ("ADMIN".equals(user.getRoleCode())) {
+            user.setManagedExpType(dto.getManagedExpType());
+        }
 
         // 3. 落库保存
         this.save(user);

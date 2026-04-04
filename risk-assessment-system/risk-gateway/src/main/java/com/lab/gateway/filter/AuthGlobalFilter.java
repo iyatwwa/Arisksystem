@@ -51,10 +51,13 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
 
             // 获取用户 ID
             String userId = claims.get("userId").toString();
+            // 🌟 新增：提取负责类型（注意：这要求你在签发 Token 时已将此字段存入 Claims）
+            String managedType = claims.get("managedExpType") != null ? claims.get("managedExpType").toString() : "";
 
             // 篡改请求，硬塞 X-User-Id
             ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
                     .header("X-User-Id", userId)
+                    .header("X-Managed-Type", managedType) // 🌟 注入负责类型请求头
                     .build();
 
             // 放行

@@ -91,6 +91,45 @@
             <el-radio label="ADMIN" border>我是安全员</el-radio>
           </el-radio-group>
         </el-form-item>
+        <el-collapse-transition>
+          <div v-if="registerForm.roleCode === 'ADMIN'">
+            <el-form-item
+              prop="managedExpType"
+              :rules="[
+                {
+                  required: true,
+                  message: '请选择您负责的安全领域',
+                  trigger: 'change',
+                },
+              ]"
+            >
+              <el-select
+                v-model="registerForm.managedExpType"
+                placeholder="请选择您负责审批的实验类型"
+                size="large"
+                style="width: 100%"
+              >
+                <el-option
+                  label="化学合成与分析 (化院/材院)"
+                  value="CHEMICAL"
+                />
+                <el-option
+                  label="生物培养与工程 (生科/医学院)"
+                  value="BIOLOGICAL"
+                />
+                <el-option
+                  label="机械加工与材料 (机电/土木)"
+                  value="MECHANICAL"
+                />
+                <el-option
+                  label="物理测试与电子 (物理/信工)"
+                  value="PHYSICAL"
+                />
+                <el-option label="全领域 (校级超级安全员)" value="ALL" />
+              </el-select>
+            </el-form-item>
+          </div>
+        </el-collapse-transition>
         <el-button
           type="success"
           :loading="loading"
@@ -162,6 +201,7 @@ const registerForm = reactive({
   password: "",
   realName: "",
   roleCode: "STUDENT",
+  managedExpType: "", // 默认空
 });
 const registerRules = {
   username: [{ required: true, message: "请设置账号", trigger: "blur" }],

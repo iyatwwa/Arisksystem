@@ -29,4 +29,8 @@ public class SysUser {
     private Integer qualificationStatus;
 
     private LocalDateTime createTime;
+    /**
+     * 安全员负责的实验类型
+     */
+    private String managedExpType;
 }
