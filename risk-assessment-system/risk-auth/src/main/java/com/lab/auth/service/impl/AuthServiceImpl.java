@@ -30,6 +30,6 @@ public class AuthServiceImpl implements AuthService {
         String roleCode = "STUDENT";
 
         // 4. 生成 JWT Token
-        return JwtUtil.generateToken(user.getId(), user.getUsername(), roleCode);
+        return JwtUtil.generateToken(user.getId(), user.getUsername());
     }
 }

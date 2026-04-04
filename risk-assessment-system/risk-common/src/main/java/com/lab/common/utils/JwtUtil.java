@@ -2,39 +2,41 @@ package com.lab.common.utils;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
-
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
 public class JwtUtil {
-    // 密钥 (实际开发中应放在 Nacos 配置中心，这里为了方便直接硬编码一个符合长度的密钥)
-    private static final String SECRET_KEY_STRING = "LabRiskAssessmentSystemSecretKey2026!@#";
-    private static final Key SECRET_KEY = Keys.hmacShaKeyFor(SECRET_KEY_STRING.getBytes());
-    // 过期时间：24小时
+
+    // 🌟 核心修复：定义一个固定的、至少 32 个字符长度的超级密钥（绝对不能用随机生成！）
+    private static final String SECRET_STRING = "RiskSystemSuperSecretKeyWhichMustBeAtLeast32BytesLong2026!";
+
+    // 将字符串转换为 JJWT 认识的 Key 对象
+    private static final Key SECRET_KEY = Keys.hmacShaKeyFor(SECRET_STRING.getBytes(StandardCharsets.UTF_8));
+
+    // Token 过期时间，比如 24 小时
     private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 24;
 
     /**
-     * 生成 Token
+     * 生成 Token (供 risk-auth 使用)
      */
-    public static String generateToken(Long userId, String username, String roleCode) {
+    public static String generateToken(Long userId, String username) {
         return Jwts.builder()
-                .setSubject(username)
                 .claim("userId", userId)
-                .claim("roleCode", roleCode)
+                .claim("username", username)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
-                .signWith(SECRET_KEY, SignatureAlgorithm.HS256)
+                .signWith(SECRET_KEY) // 🌟 使用固定密钥签名
                 .compact();
     }
 
     /**
-     * 解析并校验 Token
+     * 解析 Token (供 risk-gateway 使用)
      */
     public static Claims parseToken(String token) {
         return Jwts.parserBuilder()
-                .setSigningKey(SECRET_KEY)
+                .setSigningKey(SECRET_KEY) // 🌟 使用同一把固定密钥解密
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
