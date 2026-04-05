@@ -30,5 +30,8 @@ public interface ExpProjectService extends IService<ExpProject> {
     // 🌟 新增审批接口
     void auditProject(AuditSubmitDTO auditSubmitDTO);
 
+    // 🌟 新增：安全员分页查询待审批项目列表（包含数据隔离逻辑）
     Page<ExpProject> getPendingList(Page<ExpProject> page, ExpProjectQueryDTO queryDTO, HttpServletRequest request);
+    // 🌟 新增：安全员分页查询所有项目列表（包含数据隔离逻辑）
+    Page<ExpProject> queryAllList(Page<ExpProject> page, ExpProjectQueryDTO queryDTO, HttpServletRequest request);
 }

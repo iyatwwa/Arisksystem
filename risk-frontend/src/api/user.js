@@ -16,3 +16,10 @@ export function updateQualification(userId, status) {
     method: "put",
   });
 }
+// 获取当前登录用户详细信息 (包含 qualificationStatus)
+export function getCurrentUserInfo() {
+  return request({
+    url: "/auth/user/info",
+    method: "get",
+  });
+}

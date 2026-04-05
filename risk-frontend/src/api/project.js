@@ -58,3 +58,12 @@ export function submitAuditResult(data) {
     data: data,
   });
 }
+
+// 🌟 新增：全量查询实验项目列表
+export function queryAllProjects(data) {
+  return request({
+    url: "/project/queryList",
+    method: "post",
+    data,
+  });
+}

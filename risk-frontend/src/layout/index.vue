@@ -39,6 +39,10 @@
             <template #title>我的项目</template>
           </el-menu-item>
         </el-sub-menu>
+        <el-menu-item index="/project/query" v-if="userRole === 'ADMIN'">
+          <el-icon><Search /></el-icon>
+          <span>项目查询</span>
+        </el-menu-item>
 
         <!-- 审批工作台 - 仅管理员可见 -->
         <el-menu-item index="/workflow/todo" v-if="userRole === 'ADMIN'">

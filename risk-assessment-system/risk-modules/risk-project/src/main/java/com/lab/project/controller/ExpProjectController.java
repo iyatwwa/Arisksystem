@@ -102,6 +102,14 @@ public class ExpProjectController {
         return Result.success(project.getId(), "项目申报成功，智能评估已完成！");
     }
 
-
+    /**
+     * 🌟 全量分页查询实验项目列表 (支持多条件组合与数据隔离)
+     */
+    @PostMapping("/queryList")
+    public Result<Page<ExpProject>> queryProjectList(@RequestBody ExpProjectQueryDTO queryDTO, HttpServletRequest request) {
+        Page<ExpProject> page = new Page<>(queryDTO.getCurrent(), queryDTO.getSize());
+        Page<ExpProject> result = expProjectService.queryAllList(page, queryDTO, request);
+        return Result.success(result, "全量查询成功");
+    }
 
 }

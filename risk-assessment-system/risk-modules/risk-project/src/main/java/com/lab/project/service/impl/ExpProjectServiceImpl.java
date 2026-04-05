@@ -130,4 +130,33 @@ public class ExpProjectServiceImpl extends ServiceImpl<ExpProjectMapper, ExpProj
 
         return this.page(page, wrapper);
     }
+
+    @Override
+    public Page<ExpProject> queryAllList(Page<ExpProject> page, ExpProjectQueryDTO queryDTO, HttpServletRequest request) {
+        String userRole = request.getHeader("X-User-Role");
+        String managedType = request.getHeader("X-Managed-Type");
+
+        LambdaQueryWrapper<ExpProject> wrapper = new LambdaQueryWrapper<>();
+
+        // 🌟 1. 依然保留高级的数据隔离逻辑
+        if ("ADMIN".equals(userRole) && StringUtils.hasText(managedType) && !"ALL".equals(managedType)) {
+            wrapper.eq(ExpProject::getExpType, managedType);
+        }
+
+        // 🌟 2. 动态拼装前端传来的各种查询条件
+        if (StringUtils.hasText(queryDTO.getProjectName())) {
+            wrapper.like(ExpProject::getProjectName, queryDTO.getProjectName());
+        }
+        if (StringUtils.hasText(queryDTO.getAuditStatus())) {
+            wrapper.eq(ExpProject::getAuditStatus, queryDTO.getAuditStatus()); // 状态筛选
+        }
+        if (StringUtils.hasText(queryDTO.getExpType())) {
+            wrapper.eq(ExpProject::getExpType, queryDTO.getExpType()); // 类型筛选
+        }
+
+        // 按创建时间倒序排
+        wrapper.orderByDesc(ExpProject::getCreateTime);
+
+        return this.page(page, wrapper);
+    }
 }

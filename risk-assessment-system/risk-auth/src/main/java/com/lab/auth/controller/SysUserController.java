@@ -69,6 +69,8 @@ public class SysUserController {
 
         Page<SysUser> page = new Page<>(current, size);
         LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<>();
+        // 🌟 核心修复：业务隔离，绝对不查询（不显示）系统安全员自己！
+        wrapper.ne(SysUser::getRoleCode, "ADMIN");
 
         // 支持根据学号或真实姓名模糊搜索
         if (StringUtils.hasText(keyword)) {

@@ -75,6 +75,12 @@ const routes = [
         component: () => import("@/views/user/qualification.vue"),
         meta: { title: "资质管理" },
       },
+      {
+        path: "/project/query",
+        name: "ProjectQuery",
+        component: () => import("@/views/project/query.vue"),
+        meta: { title: "项目查询" },
+      },
     ],
   },
   // 捕获所有未匹配的路由，跳转到 404 (这里暂时重定向到首页)

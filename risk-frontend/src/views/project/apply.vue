@@ -1,6 +1,21 @@
 <template>
-  <div class="app-container apply-container">
-    <el-card shadow="never" class="wizard-card">
+  <div class="app-container apply-container" v-loading="pageLoading">
+    <el-result
+      v-if="!pageLoading && qualificationStatus === 0"
+      icon="warning"
+      title="无权申报"
+      sub-title="抱歉，您尚未取得实验室安全准入资格！请先完成安全培训并联系安全员授权后再来。"
+    >
+      <template #extra>
+        <el-button type="primary" @click="router.back()">返回上一页</el-button>
+      </template>
+    </el-result>
+
+    <el-card
+      v-if="!pageLoading && qualificationStatus === 1"
+      shadow="never"
+      class="wizard-card"
+    >
       <el-steps
         :active="activeStep"
         finish-status="success"
@@ -318,16 +333,40 @@
         >
           提交申报并启动智能评估
         </el-button>
+        <!-- <el-form-item>
+          <el-button @click="resetForm">重 置</el-button>
+
+          <el-tooltip
+            :content="
+              qualificationStatus === 0 ? '未取得准入资格，禁止申报项目！' : ''
+            "
+            placement="top"
+            :disabled="qualificationStatus === 1"
+            effect="dark"
+          >
+            <div style="display: inline-block; margin-left: 12px">
+              <el-button
+                type="primary"
+                @click="submitForm"
+                :disabled="qualificationStatus === 0"
+                :loading="submitLoading"
+              >
+                确认提交申报
+              </el-button>
+            </div>
+          </el-tooltip>
+        </el-form-item> -->
       </div>
     </el-card>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import request from "@/utils/request"; // 确保你的 axios 封装在这里
+import { getCurrentUserInfo } from "@/api/user"; // 引入刚才的 API
 
 const router = useRouter();
 
@@ -335,6 +374,32 @@ const router = useRouter();
 const activeStep = ref(0);
 const submitLoading = ref(false);
 const applyFormRef = ref(null);
+// 🌟 新增：用户资质状态 (默认给 null 或 0，防篡改)
+const qualificationStatus = ref(0);
+/**
+ * 🌟 挂载逻辑：页面进入时立即拉取用户信息，核查安全资质
+ */
+onMounted(() => {
+  checkQualification();
+  // 此处可添加其他初始化逻辑，如获取实验室列表等
+});
+// 🌟 新增：页面全局加载状态
+const pageLoading = ref(true);
+// 🌟 修改：获取最新用户资质，并控制加载动画
+const checkQualification = async () => {
+  pageLoading.value = true; // 开始加载
+  try {
+    const res = await getCurrentUserInfo();
+    const data = res.data || res;
+    // 赋值真实状态：0为未取得，1为已取得
+    qualificationStatus.value = data.qualificationStatus;
+  } catch (error) {
+    console.error("获取资质状态失败:", error);
+    qualificationStatus.value = 0; // 发生错误，兜底拦截
+  } finally {
+    pageLoading.value = false; // 接口请求完毕，关闭动画，展示页面
+  }
+};
 
 // 🌟 超级表单数据模型 (严格对齐后端的 JSON 结构)
 const projectForm = reactive({
