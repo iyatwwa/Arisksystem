@@ -109,18 +109,31 @@ public class ExpProjectServiceImpl extends ServiceImpl<ExpProjectMapper, ExpProj
     public Page<ExpProject> getPendingList(Page<ExpProject> page, ExpProjectQueryDTO queryDTO, HttpServletRequest request) {
         // 1. 获取网关传来的用户信息
         String userRole = request.getHeader("X-User-Role"); // 假设网关也传了角色
+        String userIdStr = request.getHeader("X-User-Id");
         String managedType = request.getHeader("X-Managed-Type");
+        // 🚨 探头 1：打印 Project 服务到底收到了什么！
+        System.out.println("====== [Project服务] 接收到请求 ======");
+        System.out.println("Header中的 Role: [" + userRole + "]");
+        System.out.println("Header中的 Type: [" + managedType + "]");
 
         LambdaQueryWrapper<ExpProject> wrapper = new LambdaQueryWrapper<>();
 
         // 2. 基础条件：查待审批的项目
         wrapper.eq(ExpProject::getAuditStatus, "PENDING");
 
-        // 3. 🌟 核心：实现数据隔离逻辑
+        // 3. 实现数据隔离逻辑
         // 如果是安全员，且不是“全领域(ALL)”负责，则强制增加过滤条件
-        if ("ADMIN".equals(userRole) && StringUtils.hasText(managedType) && !"ALL".equals(managedType)) {
-            log.info("触发安全员数据隔离，当前安全员仅负责: {}", managedType);
-            wrapper.eq(ExpProject::getExpType, managedType);
+        if ("ADMIN".equalsIgnoreCase(userRole)) {
+            // 安全员视角
+            if (StringUtils.hasText(managedType) && !"ALL".equals(managedType)) {
+                wrapper.eq(ExpProject::getExpType, managedType);
+            }
+        } else {
+            // 🌟 普通用户视角：严格只能看自己的！
+            if (StringUtils.hasText(userIdStr)) {
+                Long applicantId = Long.valueOf(userIdStr);
+                wrapper.eq(ExpProject::getApplicantId, applicantId);
+            }
         }
 
         // 4. 其他前端传来的搜索条件（如项目名模糊搜索）
@@ -134,13 +147,23 @@ public class ExpProjectServiceImpl extends ServiceImpl<ExpProjectMapper, ExpProj
     @Override
     public Page<ExpProject> queryAllList(Page<ExpProject> page, ExpProjectQueryDTO queryDTO, HttpServletRequest request) {
         String userRole = request.getHeader("X-User-Role");
+        String userIdStr = request.getHeader("X-User-Id"); // 改个名字叫 userIdStr
         String managedType = request.getHeader("X-Managed-Type");
 
         LambdaQueryWrapper<ExpProject> wrapper = new LambdaQueryWrapper<>();
 
         // 🌟 1. 依然保留高级的数据隔离逻辑
-        if ("ADMIN".equals(userRole) && StringUtils.hasText(managedType) && !"ALL".equals(managedType)) {
-            wrapper.eq(ExpProject::getExpType, managedType);
+        if ("ADMIN".equals(userRole)) {
+            // 安全员视角：根据负责领域进行垂直隔离
+            if (StringUtils.hasText(managedType) && !"ALL".equals(managedType)) {
+                wrapper.eq(ExpProject::getExpType, managedType);
+            }
+        } else {
+            // 🌟 普通用户视角：将 String 转换为 Long，解决报红问题！
+            if (StringUtils.hasText(userIdStr)) {
+                Long applicantId = Long.valueOf(userIdStr); // 类型转换
+                wrapper.eq(ExpProject::getApplicantId, applicantId);
+            }
         }
 
         // 🌟 2. 动态拼装前端传来的各种查询条件

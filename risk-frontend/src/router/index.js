@@ -38,6 +38,13 @@ const routes = [
         component: () => import("@/views/project/index.vue"),
         meta: { title: "我的项目与追踪", icon: "Files" },
       },
+      // 🌟 新增：我的资质页面路由
+      {
+        path: "/user/my-qualification",
+        name: "MyQualification",
+        component: () => import("@/views/user/my-qualification.vue"),
+        meta: { title: "我的资质" },
+      },
       {
         path: "workflow/todo",
         name: "WorkflowTodo",

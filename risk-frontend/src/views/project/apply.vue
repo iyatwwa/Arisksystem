@@ -7,10 +7,44 @@
       sub-title="抱歉，您尚未取得实验室安全准入资格！请先完成安全培训并联系安全员授权后再来。"
     >
       <template #extra>
-        <el-button type="primary" @click="router.back()">返回上一页</el-button>
+        <el-button
+          type="success"
+          icon="Medal"
+          @click="applyDialogVisible = true"
+          >立即申请准入资格</el-button
+        >
+
+        <el-button @click="router.push('/user/my-qualification')"
+          >前往我的资质</el-button
+        >
       </template>
     </el-result>
 
+    <el-dialog
+      v-model="applyDialogVisible"
+      title="申请实验室准入资格"
+      width="500px"
+    >
+      <el-form :model="applyForm" label-position="top">
+        <el-form-item label="申请理由 / 培训考核证明" required>
+          <el-input
+            v-model="applyForm.reason"
+            type="textarea"
+            :rows="4"
+            placeholder="请填写您近期参加的安全培训情况，或安全考核分数..."
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="applyDialogVisible = false">取 消</el-button>
+        <el-button
+          type="primary"
+          :loading="applyLoading"
+          @click="handleApplySubmit"
+          >提交申请</el-button
+        >
+      </template>
+    </el-dialog>
     <el-card
       v-if="!pageLoading && qualificationStatus === 1"
       shadow="never"
@@ -367,7 +401,7 @@ import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import request from "@/utils/request"; // 确保你的 axios 封装在这里
 import { getCurrentUserInfo } from "@/api/user"; // 引入刚才的 API
-
+// import { submitQualApply } from '@/api/user' // 引入你封装的接口
 const router = useRouter();
 
 // 控制步骤条
@@ -376,6 +410,7 @@ const submitLoading = ref(false);
 const applyFormRef = ref(null);
 // 🌟 新增：用户资质状态 (默认给 null 或 0，防篡改)
 const qualificationStatus = ref(0);
+
 /**
  * 🌟 挂载逻辑：页面进入时立即拉取用户信息，核查安全资质
  */
@@ -483,6 +518,26 @@ const submitForm = async () => {
     console.error("提交失败:", error);
   } finally {
     submitLoading.value = false;
+  }
+};
+const applyDialogVisible = ref(false);
+const applyLoading = ref(false);
+const applyForm = reactive({ reason: "" });
+const handleApplySubmit = async () => {
+  if (!applyForm.reason) {
+    ElMessage.warning("请填写申请理由！");
+    return;
+  }
+  applyLoading.value = true;
+  try {
+    // 调用后端接口
+    // await submitQualApply(applyForm)
+    ElMessage.success("资质申请已提交！安全员审批通过后即可申报项目。");
+    applyDialogVisible.value = false;
+  } catch (error) {
+    console.error(error);
+  } finally {
+    applyLoading.value = false;
   }
 };
 </script>

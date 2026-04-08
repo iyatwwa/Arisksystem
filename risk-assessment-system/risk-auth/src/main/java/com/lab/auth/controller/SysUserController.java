@@ -6,6 +6,7 @@ import com.lab.api.dto.UserDTO;
 import com.lab.auth.service.SysUserService;
 import com.lab.common.response.Result;
 import com.lab.common.utils.JwtUtil;
+import com.lab.project.entity.SysQualificationApply;
 import com.lab.project.entity.SysUser;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +15,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.beans.BeanUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import com.lab.project.service.SysQualificationApplyService;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @Slf4j
@@ -24,6 +27,8 @@ import java.util.Map;
 public class SysUserController {
 
     private final SysUserService sysUserService;
+    // 🌟 核心修复：声明 applyService，Lombok 会自动帮你注入它！
+    private final SysQualificationApplyService applyService;
 
     /**
      * 供 risk-assessment 和前端查询用户详情的接口
@@ -104,5 +109,87 @@ public class SysUserController {
         } else {
             return Result.fail("状态更新失败");
         }
+    }
+    // ==========================================
+    // 🌟 1. 学生端：提交资质申请
+    // ==========================================
+    @PostMapping("/qualification/apply")
+    public Result<Void> submitQualificationApply(@RequestBody SysQualificationApply apply, HttpServletRequest request) {
+        // 从网关获取当前登录用户ID
+        Long userId = JwtUtil.getUserIdFromToken(request.getHeader("Authorization"));
+
+        // 防重复提交校验：如果已经有 PENDING 状态的申请，则拒绝
+        long count = applyService.count(new LambdaQueryWrapper<SysQualificationApply>()
+                .eq(SysQualificationApply::getUserId, userId)
+                .eq(SysQualificationApply::getAuditStatus, "PENDING"));
+        if (count > 0) {
+            return Result.fail("您有一条正在审批中的申请，请勿重复提交！");
+        }
+
+        apply.setUserId(userId);
+        apply.setAuditStatus("PENDING");
+        applyService.save(apply);
+
+        return Result.success(null, "申请已提交，请等待安全员审核");
+    }
+
+    // ==========================================
+    // 🌟 2. 安全员端：审批资质申请
+    // ==========================================
+    @PutMapping("/qualification/audit")
+    public Result<Void> auditQualificationApply(@RequestBody SysQualificationApply applyDTO) {
+        // 1. 更新申请单状态
+        SysQualificationApply apply = applyService.getById(applyDTO.getId());
+        apply.setAuditStatus(applyDTO.getAuditStatus());
+        apply.setAuditComment(applyDTO.getAuditComment());
+        applyService.updateById(apply);
+
+        // 2. 🌟 核心联动：如果审批通过，立刻去修改 sys_user 表，给该学生打上“已授权”的勾！
+        if ("PASSED".equals(applyDTO.getAuditStatus())) {
+            SysUser user = new SysUser();
+            user.setId(apply.getUserId());
+            user.setQualificationStatus(1); // 1表示取得资质
+            sysUserService.updateById(user);
+        }
+
+        return Result.success(null, "审批处理成功");
+    }
+    // ==========================================
+    // 🌟 3. 安全员端：分页查询待审批的资质申请
+    // ==========================================
+    @PostMapping("/qualification/apply/page")
+    public Result<Page<SysQualificationApply>> getApplyPage(@RequestBody Map<String, Object> params) {
+        long current = params.get("current") != null ? Long.parseLong(params.get("current").toString()) : 1;
+        long size = params.get("size") != null ? Long.parseLong(params.get("size").toString()) : 10;
+
+        Page<SysQualificationApply> page = new Page<>(current, size);
+        LambdaQueryWrapper<SysQualificationApply> wrapper = new LambdaQueryWrapper<>();
+
+        // 只查待审批的
+        wrapper.eq(SysQualificationApply::getAuditStatus, "PENDING");
+        wrapper.orderByAsc(SysQualificationApply::getCreateTime); // 先申请的先审批
+
+        Page<SysQualificationApply> result = applyService.page(page, wrapper);
+        return Result.success(result, "查询待办成功");
+    }
+    // ==========================================
+    // 🌟 供其他微服务(如 risk-project) 调用的统计接口
+    // ==========================================
+    @GetMapping("/stat")
+    public Result<Map<String, Long>> getUserStat() {
+        // 1. 获取非安全员的总人数
+        long totalUsers = sysUserService.count(new LambdaQueryWrapper<SysUser>()
+                .ne(SysUser::getRoleCode, "ADMIN"));
+
+        // 2. 获取已取得资质的人数
+        long qualifiedUsers = sysUserService.count(new LambdaQueryWrapper<SysUser>()
+                .ne(SysUser::getRoleCode, "ADMIN")
+                .eq(SysUser::getQualificationStatus, 1));
+
+        Map<String, Long> statMap = new HashMap<>();
+        statMap.put("total", totalUsers);
+        statMap.put("qualified", qualifiedUsers);
+
+        return Result.success(statMap, "用户统计数据获取成功");
     }
 }

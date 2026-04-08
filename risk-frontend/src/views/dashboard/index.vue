@@ -1,74 +1,79 @@
 <template>
   <div class="dashboard-container">
     <el-row :gutter="20" class="panel-group">
-      <el-col :span="8" class="card-panel-col">
-        <el-card shadow="hover" class="data-card">
-          <div class="card-icon-wrapper icon-blue">
-            <el-icon :size="48"><Document /></el-icon>
+      <el-col :span="6" class="card-panel-col">
+        <el-card shadow="hover" class="data-card bg-blue">
+          <div class="card-icon">
+            <el-icon><DocumentCopy /></el-icon>
           </div>
           <div class="card-info">
-            <div class="card-title">本月申请项目</div>
-            <div class="card-num">128</div>
+            <div class="card-title">累计申报总数</div>
+            <div class="card-num">
+              {{ statData.totalProjects || 0 }} <span class="unit">项</span>
+            </div>
           </div>
         </el-card>
       </el-col>
-      <el-col :span="8" class="card-panel-col">
-        <el-card shadow="hover" class="data-card">
-          <div class="card-icon-wrapper icon-yellow">
-            <el-icon :size="48"><Clock /></el-icon>
+
+      <el-col :span="6" class="card-panel-col">
+        <el-card shadow="hover" class="data-card bg-green">
+          <div class="card-icon">
+            <el-icon><DataLine /></el-icon>
           </div>
           <div class="card-info">
-            <div class="card-title">待审批项目</div>
-            <div class="card-num">15</div>
+            <div class="card-title">综合项目通过率</div>
+            <div class="card-num">{{ statData.passRate || "0%" }}</div>
           </div>
         </el-card>
       </el-col>
-      <el-col :span="8" class="card-panel-col">
-        <el-card shadow="hover" class="data-card">
-          <div class="card-icon-wrapper icon-red">
-            <el-icon :size="48"><Warning /></el-icon>
+
+      <el-col :span="6" class="card-panel-col">
+        <el-card shadow="hover" class="data-card bg-red">
+          <div class="card-icon">
+            <el-icon><Warning /></el-icon>
           </div>
           <div class="card-info">
-            <div class="card-title">高风险预警项目</div>
-            <div class="card-num">23</div>
+            <div class="card-title">高危风险预警数</div>
+            <div class="card-num">
+              {{ statData.highRiskCount || 0 }} <span class="unit">项</span>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+
+      <el-col :span="6" class="card-panel-col">
+        <el-card shadow="hover" class="data-card bg-purple">
+          <div class="card-icon">
+            <el-icon><Stamp /></el-icon>
+          </div>
+          <div class="card-info">
+            <div class="card-title">人员准入授权率</div>
+            <div class="card-num">{{ statData.qualifiedRate || "0%" }}</div>
           </div>
         </el-card>
       </el-col>
     </el-row>
 
-    <el-row class="chart-row">
-      <el-col :span="24">
-        <el-card shadow="hover">
-          <template #header>
-            <div class="chart-header">
-              <span>近期实验项目申报趋势 (近6个月)</span>
-            </div>
-          </template>
-          <div ref="trendChartRef" class="chart-box"></div>
-        </el-card>
-      </el-col>
-    </el-row>
-
-    <el-row :gutter="20" class="chart-row">
+    <el-row :gutter="20" class="chart-group">
       <el-col :span="12">
-        <el-card shadow="hover">
+        <el-card shadow="never" class="chart-card">
           <template #header>
-            <div class="chart-header">
-              <span>实验类型分布</span>
+            <div class="card-header">
+              <el-icon><PieChart /></el-icon> 实验室风险等级分布
             </div>
           </template>
-          <div ref="typeChartRef" class="chart-box-small"></div>
+          <div ref="riskPieChartRef" style="height: 350px"></div>
         </el-card>
       </el-col>
 
       <el-col :span="12">
-        <el-card shadow="hover">
+        <el-card shadow="never" class="chart-card">
           <template #header>
-            <div class="chart-header">
-              <span>风险等级评估分布</span>
+            <div class="card-header">
+              <el-icon><Histogram /></el-icon> 申报实验类型统计
             </div>
           </template>
-          <div ref="riskChartRef" class="chart-box-small"></div>
+          <div ref="typeBarChartRef" style="height: 350px"></div>
         </el-card>
       </el-col>
     </el-row>
@@ -76,222 +81,199 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick } from "vue";
+import { ref, reactive, onMounted, nextTick } from "vue";
 import * as echarts from "echarts";
+import { getDashboardStat } from "@/api/project"; // 确保路径正确
 
-// DOM 引用
-const trendChartRef = ref(null);
-const typeChartRef = ref(null);
-const riskChartRef = ref(null);
+const statData = reactive({});
+const riskPieChartRef = ref(null);
+const typeBarChartRef = ref(null);
 
-// ECharts 实例引用，方便在窗口调整时重绘
-let trendChart = null;
-let typeChart = null;
-let riskChart = null;
-
-// 初始化趋势折线图
-const initTrendChart = () => {
-  trendChart = echarts.init(trendChartRef.value);
-  const option = {
-    tooltip: { trigger: "axis" },
-    grid: { left: "3%", right: "4%", bottom: "3%", containLabel: true },
-    xAxis: {
-      type: "category",
-      boundaryGap: false,
-      data: ["10月", "11月", "12月", "1月", "2月", "3月"],
-    },
-    yAxis: { type: "value" },
-    series: [
-      {
-        name: "申报数量",
-        type: "line",
-        smooth: true,
-        itemStyle: { color: "#409EFF" },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: "rgba(64,158,255,0.5)" },
-            { offset: 1, color: "rgba(64,158,255,0.0)" },
-          ]),
-        },
-        data: [45, 62, 58, 89, 105, 128],
-      },
-    ],
-  };
-  trendChart.setOption(option);
+// 风险等级映射字典
+const riskMap = {
+  LOW: "低风险",
+  MID: "中风险",
+  HIGH: "高风险",
+  EXTREME: "极大风险",
+};
+const typeMap = {
+  CHEMICAL: "化学类",
+  BIOLOGICAL: "生物类",
+  MECHANICAL: "机电类",
+  PHYSICAL: "物理类",
 };
 
-// 初始化类型饼图
-const initTypeChart = () => {
-  typeChart = echarts.init(typeChartRef.value);
-  const option = {
-    tooltip: { trigger: "item" },
-    legend: { bottom: "0%", left: "center" },
-    color: ["#409EFF", "#67C23A", "#E6A23C", "#F56C6C", "#909399"],
-    series: [
-      {
-        name: "实验类型",
-        type: "pie",
-        radius: "60%",
-        data: [
-          { value: 35, name: "化学合成" },
-          { value: 25, name: "生物培养" },
-          { value: 20, name: "物理测试" },
-          { value: 15, name: "机械加工" },
-          { value: 5, name: "其他" },
-        ],
-        emphasis: {
-          itemStyle: {
-            shadowBlur: 10,
-            shadowOffsetX: 0,
-            shadowColor: "rgba(0, 0, 0, 0.5)",
-          },
-        },
-      },
-    ],
-  };
-  typeChart.setOption(option);
+const initData = async () => {
+  try {
+    const res = await getDashboardStat();
+    const data = res.data || res;
+    Object.assign(statData, data);
+
+    // 等待 DOM 渲染完毕后初始化图表
+    nextTick(() => {
+      initRiskPieChart(data.riskDist);
+      initTypeBarChart(data.typeDist);
+    });
+  } catch (error) {
+    console.error("获取大屏数据失败", error);
+  }
 };
 
-// 初始化风险等级环形图
-const initRiskChart = () => {
-  riskChart = echarts.init(riskChartRef.value);
+const initRiskPieChart = (riskDist) => {
+  if (!riskDist || !riskPieChartRef.value) return;
+  const myChart = echarts.init(riskPieChartRef.value);
+
+  // 将后端 Map 转换为 ECharts 需要的数组结构
+  const chartData = Object.keys(riskDist).map((key) => ({
+    name: riskMap[key] || key,
+    value: riskDist[key],
+  }));
+
   const option = {
     tooltip: { trigger: "item" },
-    legend: { bottom: "0%", left: "center" },
-    color: ["#67C23A", "#E6A23C", "#F56C6C", "#8B0000"],
+    legend: { top: "5%", left: "center" },
+    color: ["#67C23A", "#E6A23C", "#F56C6C", "#8B0000"], // 绿 黄 红 深红
     series: [
       {
         name: "风险等级",
         type: "pie",
-        radius: ["40%", "70%"], // 数组形式就是环形图
+        radius: ["40%", "70%"],
         avoidLabelOverlap: false,
-        itemStyle: { borderRadius: 5, borderColor: "#fff", borderWidth: 2 },
+        itemStyle: { borderRadius: 10, borderColor: "#fff", borderWidth: 2 },
         label: { show: false, position: "center" },
         emphasis: {
-          label: { show: true, fontSize: 20, fontWeight: "bold" },
+          label: { show: true, fontSize: "20", fontWeight: "bold" },
         },
         labelLine: { show: false },
-        data: [
-          { value: 180, name: "低风险 (LOW)" },
-          { value: 65, name: "中风险 (MID)" },
-          { value: 23, name: "高风险 (HIGH)" },
-          { value: 5, name: "极高风险 (EXT)" },
-        ],
+        data: chartData,
       },
     ],
   };
-  riskChart.setOption(option);
+  myChart.setOption(option);
+  window.addEventListener("resize", () => myChart.resize()); // 监听窗口缩放自适应
 };
 
-// 响应式重绘逻辑
-const handleResize = () => {
-  if (trendChart) trendChart.resize();
-  if (typeChart) typeChart.resize();
-  if (riskChart) riskChart.resize();
+const initTypeBarChart = (typeDist) => {
+  if (!typeDist || !typeBarChartRef.value) return;
+  const myChart = echarts.init(typeBarChartRef.value);
+
+  const categories = Object.keys(typeDist).map((k) => typeMap[k] || k);
+  const values = Object.values(typeDist);
+
+  const option = {
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+    grid: { left: "3%", right: "4%", bottom: "3%", containLabel: true },
+    xAxis: {
+      type: "category",
+      data: categories,
+      axisTick: { alignWithLabel: true },
+    },
+    yAxis: { type: "value", minInterval: 1 }, // 最小间隔为1，防止出现半个项目
+    series: [
+      {
+        name: "项目数",
+        type: "bar",
+        barWidth: "40%",
+        data: values,
+        itemStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: "#83bff6" },
+            { offset: 0.5, color: "#188df0" },
+            { offset: 1, color: "#188df0" },
+          ]),
+          borderRadius: [4, 4, 0, 0],
+        },
+      },
+    ],
+  };
+  myChart.setOption(option);
+  window.addEventListener("resize", () => myChart.resize());
 };
 
 onMounted(() => {
-  // 确保 DOM 渲染完毕后再初始化图表
-  nextTick(() => {
-    initTrendChart();
-    initTypeChart();
-    initRiskChart();
-    // 监听窗口大小变化，自适应图表
-    window.addEventListener("resize", handleResize);
-  });
-});
-
-onUnmounted(() => {
-  // 组件销毁时移除监听器，防止内存泄漏
-  window.removeEventListener("resize", handleResize);
-  if (trendChart) trendChart.dispose();
-  if (typeChart) typeChart.dispose();
-  if (riskChart) riskChart.dispose();
+  initData();
 });
 </script>
 
 <style lang="scss" scoped>
 .dashboard-container {
-  padding: 10px;
+  padding: 20px;
 
-  /* 顶部统计卡片样式 */
-  .panel-group {
+  .card-panel-col {
     margin-bottom: 20px;
+  }
 
-    .data-card {
-      :deep(.el-card__body) {
-        display: flex;
-        align-items: center;
-        padding: 20px;
+  .data-card {
+    border: none;
+    color: #fff;
+    border-radius: 12px;
+
+    // 渐变色卡片UI
+    &.bg-blue {
+      background: linear-gradient(135deg, #409eff, #3a8ee6);
+    }
+    &.bg-green {
+      background: linear-gradient(135deg, #67c23a, #5daf34);
+    }
+    &.bg-red {
+      background: linear-gradient(135deg, #f56c6c, #dd6161);
+    }
+    &.bg-purple {
+      background: linear-gradient(135deg, #9c27b0, #7b1fa2);
+    }
+
+    :deep(.el-card__body) {
+      display: flex;
+      align-items: center;
+      padding: 25px;
+    }
+
+    .card-icon {
+      font-size: 48px;
+      margin-right: 20px;
+      opacity: 0.8;
+      transition: all 0.3s;
+    }
+
+    &:hover .card-icon {
+      transform: scale(1.1); // 悬浮放大动画
+      opacity: 1;
+    }
+
+    .card-info {
+      flex: 1;
+      text-align: right;
+
+      .card-title {
+        font-size: 16px;
+        margin-bottom: 12px;
+        opacity: 0.9;
       }
-
-      .card-icon-wrapper {
-        padding: 16px;
-        border-radius: 8px;
-        margin-right: 20px;
-        transition: all 0.3s;
-
-        &.icon-blue {
-          background: rgba(64, 158, 255, 0.1);
-          color: #409eff;
-        }
-        &.icon-yellow {
-          background: rgba(230, 162, 60, 0.1);
-          color: #e6a23c;
-        }
-        &.icon-red {
-          background: rgba(245, 108, 108, 0.1);
-          color: #f56c6c;
-        }
-      }
-
-      .card-info {
-        flex: 1;
-        .card-title {
+      .card-num {
+        font-size: 32px;
+        font-weight: bold;
+        .unit {
           font-size: 14px;
-          color: #909399;
-          margin-bottom: 8px;
-        }
-        .card-num {
-          font-size: 28px;
-          font-weight: bold;
-          color: #303133;
-        }
-      }
-
-      &:hover .card-icon-wrapper {
-        color: #fff;
-        &.icon-blue {
-          background: #409eff;
-        }
-        &.icon-yellow {
-          background: #e6a23c;
-        }
-        &.icon-red {
-          background: #f56c6c;
+          font-weight: normal;
+          opacity: 0.8;
         }
       }
     }
   }
 
-  /* 图表区域样式 */
-  .chart-row {
-    margin-bottom: 20px;
+  .chart-group {
+    margin-top: 10px;
 
-    .chart-header {
-      font-size: 16px;
-      font-weight: bold;
-      color: #303133;
-    }
-
-    .chart-box {
-      height: 350px;
-      width: 100%;
-    }
-
-    .chart-box-small {
-      height: 300px;
-      width: 100%;
+    .chart-card {
+      border-radius: 12px;
+      .card-header {
+        font-weight: bold;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #303133;
+      }
     }
   }
 }

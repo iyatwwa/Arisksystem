@@ -39,6 +39,13 @@
             <template #title>我的项目</template>
           </el-menu-item>
         </el-sub-menu>
+        <el-menu-item
+          index="/user/my-qualification"
+          v-if="userRole === 'STUDENT' || userRole === 'TEACHER'"
+        >
+          <el-icon><Medal /></el-icon>
+          <span>我的资质</span>
+        </el-menu-item>
         <el-menu-item index="/project/query" v-if="userRole === 'ADMIN'">
           <el-icon><Search /></el-icon>
           <span>项目查询</span>

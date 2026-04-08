@@ -51,13 +51,19 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
 
             // 获取用户 ID
             String userId = claims.get("userId").toString();
-            // 🌟 新增：提取负责类型（注意：这要求你在签发 Token 时已将此字段存入 Claims）
+            // 🌟 提取角色和负责领域 (注意判空，防止引发空指针)
+            String userRole = claims.get("roleCode") != null ? claims.get("roleCode").toString() : "";
             String managedType = claims.get("managedExpType") != null ? claims.get("managedExpType").toString() : "";
+            // 🚨 探头 2：打印网关从 Token 里解出了什么！
+            System.out.println("====== [Gateway网关] Token解析结果 ======");
+            System.out.println("解出的 Role: [" + userRole + "]");
+            System.out.println("解出的 Type: [" + managedType + "]");
 
-            // 篡改请求，硬塞 X-User-Id
+// 重写 Request Header，把身份信息传给下游微服务
             ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
                     .header("X-User-Id", userId)
-                    .header("X-Managed-Type", managedType) // 🌟 注入负责类型请求头
+                    .header("X-User-Role", userRole)    // 把角色也塞进请求头！
+                    .header("X-Managed-Type", managedType)
                     .build();
 
             // 放行

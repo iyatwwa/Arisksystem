@@ -67,3 +67,11 @@ export function queryAllProjects(data) {
     data,
   });
 }
+
+// 获取 Dashboard 统计数据
+export function getDashboardStat() {
+  return request({
+    url: "/project/dashboard/stat",
+    method: "get",
+  });
+}

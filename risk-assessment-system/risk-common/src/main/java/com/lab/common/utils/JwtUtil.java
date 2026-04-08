@@ -2,10 +2,12 @@ package com.lab.common.utils;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
+import java.util.Map;
 
 public class JwtUtil {
 
@@ -28,6 +30,15 @@ public class JwtUtil {
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .signWith(SECRET_KEY) // 🌟 使用固定密钥签名
+                .compact();
+    }
+    // 🌟 修复后的方法
+    public static String generateToken(Map<String, Object> claims) {
+        return Jwts.builder()
+                .setClaims(claims) // 把包含 roleCode 的 map 塞进去
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME)) // 统一使用上面的过期时间
+                .signWith(SECRET_KEY) // 使用同一个超级秘钥签名！！！
                 .compact();
     }
 
